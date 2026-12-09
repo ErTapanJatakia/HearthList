@@ -8,4 +8,8 @@
     <string name="empty">Пока пусто. Нажмите «Добавить», чтобы начать.</string>
     <string name="save">Сохранить</string>
     <string name="cancel">Отмена</string>
+    <string name="reminder_channel">Напоминания об обслуживании</string>
+    <string name="reminder_due">Запланировано на %1$s</string>
+    <string name="notification_permission_title">Разрешить напоминания об обслуживании</string>
+    <string name="notification_permission_message">HearthList может напоминать о запланированном обслуживании дома. Настройку можно изменить в параметрах Android.</string>
 </resources>

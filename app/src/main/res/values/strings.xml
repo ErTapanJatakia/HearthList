@@ -8,4 +8,8 @@
     <string name="empty">Nothing here yet. Tap Add to get started.</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
+    <string name="reminder_channel">Maintenance reminders</string>
+    <string name="reminder_due">Scheduled for %1$s</string>
+    <string name="notification_permission_title">Allow maintenance reminders</string>
+    <string name="notification_permission_message">HearthList can notify you when household maintenance is due. You can change this anytime in Android settings.</string>
 </resources>

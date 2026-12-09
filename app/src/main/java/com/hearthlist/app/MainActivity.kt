@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.content.ContentValues
 import android.content.Intent
 import android.os.Bundle
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -34,6 +35,15 @@ class MainActivity : Activity() {
         super.onCreate(state)
         db = HouseholdDb(this)
         render()
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 301)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::db.isInitialized) ReminderScheduler.sync(this, db.rows("maintenance"))
     }
 
     private fun render() {
@@ -87,8 +97,20 @@ class MainActivity : Activity() {
                 db.rows("maintenance").forEach { row ->
                     val line = LinearLayout(this).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
                     line.addView(label((if (row["done"] == "1") "✓ " else "□ ") + row["title"] + "\n" + row["due_date"] + " · " + row["repeat"]), LinearLayout.LayoutParams(0, -2, 1f))
-                    line.addView(button(if (row["done"] == "1") "Undo" else "Done") { db.markDone(row["id"]!!.toLong(), row["done"] != "1"); render() })
-                    line.addView(button("×") { db.delete("maintenance", row["id"]!!.toLong()); render() })
+                    line.addView(button(if (row["done"] == "1") "Undo" else "Done") {
+                        val id = row["id"]!!.toLong()
+                        val completed = row["done"] != "1"
+                        db.markDone(id, completed)
+                        if (completed) ReminderScheduler.cancel(this, id)
+                        else db.rows("maintenance").firstOrNull { it["id"]?.toLongOrNull() == id }?.let { ReminderScheduler.schedule(this, it) }
+                        render()
+                    })
+                    line.addView(button("×") {
+                        val id = row["id"]!!.toLong()
+                        ReminderScheduler.cancel(this, id)
+                        db.delete("maintenance", id)
+                        render()
+                    })
                     body.addView(line)
                 }
             }
@@ -202,6 +224,7 @@ class MainActivity : Activity() {
                         put("title", title.text.toString().trim()); put("due_date", dueDate.text.toString())
                         put("repeat", repeat.selectedItem.toString()); put("notes", notes.text.toString())
                     })
+                    ReminderScheduler.sync(this, db.rows("maintenance"))
                 } else Toast.makeText(this, "Use due date YYYY-MM-DD", Toast.LENGTH_LONG).show()
                 render()
             }.setNegativeButton(getString(R.string.cancel), null).show()
@@ -232,6 +255,7 @@ class MainActivity : Activity() {
             else if (requestCode == 11) {
                 val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
                 db.importBackup(raw)
+                ReminderScheduler.sync(this, db.rows("maintenance"))
                 render()
                 Toast.makeText(this, "Backup restored", Toast.LENGTH_LONG).show()
             }
