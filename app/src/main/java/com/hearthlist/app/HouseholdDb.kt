@@ -88,11 +88,17 @@ class HouseholdDb(context: Context) : SQLiteOpenHelper(context, "hearthlist.db",
             require(item.optString("name").isNotBlank())
             require(item.optInt("quantity", 1) in 1..100000)
             require(item.optLong("room_id") == 0L || item.optLong("room_id") in roomIds)
+            val purchaseDate = item.optString("purchase_date")
+            val warrantyExpiry = item.optString("warranty_expiry")
+            require(purchaseDate.isBlank() || DateInput.isValid(purchaseDate))
+            require(warrantyExpiry.isBlank() || DateInput.isValid(warrantyExpiry))
         }
         for (i in 0 until tasks.length()) {
             val task = tasks.getJSONObject(i)
-            require(task.optString("title").isNotBlank() && task.optString("due_date").isNotBlank())
+            require(task.optString("title").isNotBlank())
+            require(DateInput.isValid(task.optString("due_date")))
             require(task.optString("repeat") in setOf("Once", "Daily", "Weekly"))
+            require(task.optInt("done", 0) in 0..1)
         }
 
         val db = writableDatabase

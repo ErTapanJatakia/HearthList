@@ -249,8 +249,12 @@ class MainActivity : Activity() {
             if (requestCode == 10) contentResolver.openOutputStream(uri)?.use { it.write(db.exportBackup().toByteArray()) }
             else if (requestCode == 11) {
                 val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: return
+                val previousTaskIds = db.rows("maintenance").mapNotNull { it["id"]?.toLongOrNull() }.toSet()
                 db.importBackup(raw)
-                ReminderScheduler.sync(this, db.rows("maintenance"))
+                val restoredTasks = db.rows("maintenance")
+                val restoredTaskIds = restoredTasks.mapNotNull { it["id"]?.toLongOrNull() }.toSet()
+                (previousTaskIds - restoredTaskIds).forEach { ReminderScheduler.cancel(this, it) }
+                ReminderScheduler.sync(this, restoredTasks)
                 render()
                 Toast.makeText(this, "Backup restored", Toast.LENGTH_LONG).show()
             }
