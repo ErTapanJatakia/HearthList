@@ -1,1 +1,11 @@
-<resources><string name="app_name">HearthList</string><string name="tagline">Знай свой дом. Управляй им лучше.</string><string name="home">Главная</string><string name="rooms">Комнаты</string><string name="inventory">Вещи</string><string name="maintenance">Обслуживание</string><string name="empty">Пока пусто. Нажмите «Добавить», чтобы начать.</string><string name="save">Сохранить</string><string name="cancel">Отмена</string></resources>
+<resources>
+    <string name="app_name">HearthList</string>
+    <string name="tagline">Знай свой дом. Управляй им лучше.</string>
+    <string name="home">Главная</string>
+    <string name="rooms">Комнаты</string>
+    <string name="inventory">Вещи</string>
+    <string name="maintenance">Обслуживание</string>
+    <string name="empty">Пока пусто. Нажмите «Добавить», чтобы начать.</string>
+    <string name="save">Сохранить</string>
+    <string name="cancel">Отмена</string>
+</resources>

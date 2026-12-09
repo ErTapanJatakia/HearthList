@@ -1,17 +1,127 @@
 package com.hearthlist.app
+
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import org.json.JSONArray
 import org.json.JSONObject
-class HouseholdDb(c:Context):SQLiteOpenHelper(c,"hearthlist.db",null,1){
- override fun onCreate(d:SQLiteDatabase){d.execSQL("CREATE TABLE rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,notes TEXT NOT NULL DEFAULT '')");d.execSQL("CREATE TABLE items(id INTEGER PRIMARY KEY AUTOINCREMENT,room_id INTEGER,name TEXT NOT NULL,category TEXT NOT NULL DEFAULT '',quantity INTEGER NOT NULL DEFAULT 1,condition TEXT NOT NULL DEFAULT 'Good',purchase_date TEXT NOT NULL DEFAULT '',price TEXT NOT NULL DEFAULT '',notes TEXT NOT NULL DEFAULT '')");d.execSQL("CREATE TABLE maintenance(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,due_date TEXT NOT NULL,repeat TEXT NOT NULL DEFAULT 'Once',notes TEXT NOT NULL DEFAULT '',done INTEGER NOT NULL DEFAULT 0)")}
- override fun onUpgrade(d:SQLiteDatabase,o:Int,n:Int){}
- fun add(t:String,v:ContentValues)=writableDatabase.insertOrThrow(t,null,v)
- fun rows(t:String):List<Map<String,String>>{require(t in setOf("rooms","items","maintenance"));val out=mutableListOf<Map<String,String>>();readableDatabase.rawQuery("SELECT * FROM $t ORDER BY id DESC",null).use{c->while(c.moveToNext()){val m=mutableMapOf<String,String>();for(i in 0 until c.columnCount)m[c.getColumnName(i)]=if(c.isNull(i))"" else c.getString(i);out.add(m)}};return out}
- fun delete(t:String,id:Long){require(t in setOf("rooms","items","maintenance"));writableDatabase.delete(t,"id=?",arrayOf(id.toString()))}
- fun markDone(id:Long,v:Boolean){writableDatabase.execSQL("UPDATE maintenance SET done=? WHERE id=?",arrayOf(if(v)1 else 0,id))}
- fun exportBackup():String{val root=JSONObject().put("format",BackupContract.FORMAT).put("version",BackupContract.VERSION);listOf("rooms","items","maintenance").forEach{t->val a=JSONArray();rows(t).forEach{r->val o=JSONObject();r.forEach{(k,v)->o.put(k,v)};a.put(o)};root.put(t,a)};return root.toString(2)}
- fun importBackup(raw:String){val root=JSONObject(raw);require(root.optString("format")==BackupContract.FORMAT&&root.optInt("version")==BackupContract.VERSION);val rs=root.getJSONArray("rooms");val its=root.getJSONArray("items");val ts=root.getJSONArray("maintenance");require(rs.length()<=5000&&its.length()<=20000&&ts.length()<=10000);val ids=(0 until rs.length()).map{rs.getJSONObject(it).getLong("id")}.toSet();for(i in 0 until its.length()){val o=its.getJSONObject(i);require(o.optString("name").isNotBlank()&&(o.optLong("room_id")==0L||o.optLong("room_id") in ids))};for(i in 0 until ts.length()){val o=ts.getJSONObject(i);require(o.optString("title").isNotBlank()&&o.optString("due_date").isNotBlank()&&o.optString("repeat") in setOf("Once","Daily","Weekly"))};val d=writableDatabase;d.beginTransaction();try{d.delete("items",null,null);d.delete("maintenance",null,null);d.delete("rooms",null,null);fun copy(t:String,a:JSONArray,keys:List<String>){for(i in 0 until a.length()){val o=a.getJSONObject(i);val v=ContentValues();keys.forEach{k->if(o.has(k)&&!o.isNull(k)){if(k in setOf("id","room_id","quantity","done"))v.put(k,o.optLong(k))else v.put(k,o.optString(k))}};d.insertOrThrow(t,null,v)}};copy("rooms",rs,listOf("id","name","notes"));copy("items",its,listOf("id","room_id","name","category","quantity","condition","purchase_date","price","notes"));copy("maintenance",ts,listOf("id","title","due_date","repeat","notes","done"));d.setTransactionSuccessful()}finally{d.endTransaction()}}
+
+class HouseholdDb(context: Context) : SQLiteOpenHelper(context, "hearthlist.db", null, 2) {
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE rooms(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,notes TEXT NOT NULL DEFAULT '')")
+        db.execSQL("""CREATE TABLE items(
+            id INTEGER PRIMARY KEY AUTOINCREMENT, room_id INTEGER, name TEXT NOT NULL,
+            category TEXT NOT NULL DEFAULT '', quantity INTEGER NOT NULL DEFAULT 1,
+            condition TEXT NOT NULL DEFAULT 'Good', purchase_date TEXT NOT NULL DEFAULT '',
+            price TEXT NOT NULL DEFAULT '', notes TEXT NOT NULL DEFAULT '',
+            serial_number TEXT NOT NULL DEFAULT '', warranty_provider TEXT NOT NULL DEFAULT '',
+            warranty_expiry TEXT NOT NULL DEFAULT '')""")
+        db.execSQL("CREATE TABLE maintenance(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,due_date TEXT NOT NULL,repeat TEXT NOT NULL DEFAULT 'Once',notes TEXT NOT NULL DEFAULT '',done INTEGER NOT NULL DEFAULT 0)")
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE items ADD COLUMN serial_number TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE items ADD COLUMN warranty_provider TEXT NOT NULL DEFAULT ''")
+            db.execSQL("ALTER TABLE items ADD COLUMN warranty_expiry TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
+    fun add(table: String, values: ContentValues): Long {
+        require(table in setOf("rooms", "items", "maintenance"))
+        return writableDatabase.insertOrThrow(table, null, values)
+    }
+
+    fun rows(table: String): List<Map<String, String>> {
+        require(table in setOf("rooms", "items", "maintenance"))
+        val result = mutableListOf<Map<String, String>>()
+        readableDatabase.rawQuery("SELECT * FROM $table ORDER BY id DESC", null).use { cursor ->
+            while (cursor.moveToNext()) {
+                val row = mutableMapOf<String, String>()
+                for (i in 0 until cursor.columnCount) {
+                    row[cursor.getColumnName(i)] = if (cursor.isNull(i)) "" else cursor.getString(i)
+                }
+                result.add(row)
+            }
+        }
+        return result
+    }
+
+    fun delete(table: String, id: Long) {
+        require(table in setOf("rooms", "items", "maintenance"))
+        if (table == "rooms") {
+            writableDatabase.execSQL("UPDATE items SET room_id=NULL WHERE room_id=?", arrayOf(id))
+        }
+        writableDatabase.delete(table, "id=?", arrayOf(id.toString()))
+    }
+
+    fun markDone(id: Long, done: Boolean) {
+        writableDatabase.execSQL("UPDATE maintenance SET done=? WHERE id=?", arrayOf(if (done) 1 else 0, id))
+    }
+
+    fun exportBackup(): String {
+        val root = JSONObject().put("format", BackupContract.FORMAT).put("version", BackupContract.VERSION)
+        listOf("rooms", "items", "maintenance").forEach { table ->
+            val array = JSONArray()
+            rows(table).forEach { row ->
+                val item = JSONObject()
+                row.forEach { (key, value) -> item.put(key, value) }
+                array.put(item)
+            }
+            root.put(table, array)
+        }
+        return root.toString(2)
+    }
+
+    fun importBackup(raw: String) {
+        val root = JSONObject(raw)
+        require(root.optString("format") == BackupContract.FORMAT && root.optInt("version") == BackupContract.VERSION)
+        val rooms = root.getJSONArray("rooms")
+        val items = root.getJSONArray("items")
+        val tasks = root.getJSONArray("maintenance")
+        require(rooms.length() <= 5000 && items.length() <= 20000 && tasks.length() <= 10000)
+        val roomIds = (0 until rooms.length()).map { rooms.getJSONObject(it).getLong("id") }.toSet()
+        for (i in 0 until rooms.length()) require(rooms.getJSONObject(i).optString("name").isNotBlank())
+        for (i in 0 until items.length()) {
+            val item = items.getJSONObject(i)
+            require(item.optString("name").isNotBlank())
+            require(item.optInt("quantity", 1) in 1..100000)
+            require(item.optLong("room_id") == 0L || item.optLong("room_id") in roomIds)
+        }
+        for (i in 0 until tasks.length()) {
+            val task = tasks.getJSONObject(i)
+            require(task.optString("title").isNotBlank() && task.optString("due_date").isNotBlank())
+            require(task.optString("repeat") in setOf("Once", "Daily", "Weekly"))
+        }
+
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            db.delete("items", null, null)
+            db.delete("maintenance", null, null)
+            db.delete("rooms", null, null)
+            fun copy(table: String, array: JSONArray, keys: List<String>) {
+                for (i in 0 until array.length()) {
+                    val source = array.getJSONObject(i)
+                    val values = ContentValues()
+                    keys.forEach { key ->
+                        if (source.has(key) && !source.isNull(key)) {
+                            when (key) {
+                                "id", "room_id", "quantity", "done" -> values.put(key, source.optLong(key))
+                                else -> values.put(key, source.optString(key))
+                            }
+                        }
+                    }
+                    db.insertOrThrow(table, null, values)
+                }
+            }
+            copy("rooms", rooms, listOf("id", "name", "notes"))
+            copy("items", items, listOf("id", "room_id", "name", "category", "quantity", "condition", "purchase_date", "price", "notes", "serial_number", "warranty_provider", "warranty_expiry"))
+            copy("maintenance", tasks, listOf("id", "title", "due_date", "repeat", "notes", "done"))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+    }
 }

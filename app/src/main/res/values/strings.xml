@@ -1,1 +1,11 @@
-<resources><string name="app_name">HearthList</string><string name="tagline">Know Your Home. Manage It Better.</string><string name="home">Home</string><string name="rooms">Rooms</string><string name="inventory">Inventory</string><string name="maintenance">Maintenance</string><string name="empty">Nothing here yet. Tap Add to get started.</string><string name="save">Save</string><string name="cancel">Cancel</string></resources>
+<resources>
+    <string name="app_name">HearthList</string>
+    <string name="tagline">Know Your Home. Manage It Better.</string>
+    <string name="home">Home</string>
+    <string name="rooms">Rooms</string>
+    <string name="inventory">Inventory</string>
+    <string name="maintenance">Maintenance</string>
+    <string name="empty">Nothing here yet. Tap Add to get started.</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+</resources>
