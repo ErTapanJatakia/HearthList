@@ -20,4 +20,7 @@
     <string name="backup_filename">hearthlist-backup.json</string><string name="backup_restored">Backup restored</string><string name="backup_error">Backup error: %1$s</string>
     <string name="dashboard_counts">Rooms: %1$d   Items: %2$d   Tasks: %3$d</string>
     <string name="invalid_purchase_date">Use purchase date YYYY-MM-DD</string>
+    <string name="edit_room">Edit room</string>
+    <string name="edit_inventory_item">Edit inventory item</string>
+    <string name="edit_maintenance_task">Edit maintenance task</string>
 </resources>

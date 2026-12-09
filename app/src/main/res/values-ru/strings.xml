@@ -20,4 +20,7 @@
     <string name="backup_filename">hearthlist-backup.json</string><string name="backup_restored">Резервная копия восстановлена</string><string name="backup_error">Ошибка резервного копирования: %1$s</string>
     <string name="dashboard_counts">Комнаты: %1$d   Вещи: %2$d   Задачи: %3$d</string>
     <string name="invalid_purchase_date">Укажите дату покупки в формате ГГГГ-ММ-ДД</string>
+    <string name="edit_room">Изменить комнату</string>
+    <string name="edit_inventory_item">Изменить вещь</string>
+    <string name="edit_maintenance_task">Изменить задачу обслуживания</string>
 </resources>

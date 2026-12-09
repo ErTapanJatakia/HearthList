@@ -48,6 +48,11 @@ class HouseholdDb(context: Context) : SQLiteOpenHelper(context, "hearthlist.db",
         return result
     }
 
+    fun update(table: String, id: Long, values: ContentValues): Int {
+        require(table in setOf("rooms", "items", "maintenance"))
+        return writableDatabase.update(table, values, "id=?", arrayOf(id.toString()))
+    }
+
     fun delete(table: String, id: Long) {
         require(table in setOf("rooms", "items", "maintenance"))
         if (table == "rooms") {

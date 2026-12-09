@@ -95,6 +95,7 @@ class MainActivity : Activity() {
                 db.rows("maintenance").forEach { row ->
                     val line = LinearLayout(this).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
                     line.addView(label((if (row["done"] == "1") "✓ " else "□ ") + row["title"] + "\n" + row["due_date"] + " · " + getString(when (row["repeat"]) { "Daily" -> R.string.repeat_daily; "Weekly" -> R.string.repeat_weekly; else -> R.string.repeat_once })), LinearLayout.LayoutParams(0, -2, 1f))
+                    line.addView(button("✎") { editTask(row) })
                     line.addView(button(getString(if (row["done"] == "1") R.string.undo else R.string.done)) {
                         val id = row["id"]!!.toLong()
                         val completed = row["done"] != "1"
@@ -137,6 +138,7 @@ class MainActivity : Activity() {
                 addView(label(row["name"].orEmpty(), 16f, true))
                 addView(label(details, 12f))
             }, LinearLayout.LayoutParams(0, -2, 1f))
+            line.addView(button("✎") { if (table == "rooms") editRoom(row) else editItem(row) })
             line.addView(button("×") { db.delete(table, row["id"]!!.toLong()); render() })
             body.addView(line)
         }
@@ -224,6 +226,95 @@ class MainActivity : Activity() {
                     db.add("maintenance", ContentValues().apply {
                         put("title", title.text.toString().trim()); put("due_date", dueDate.text.toString())
                         put("repeat", listOf("Once", "Daily", "Weekly")[repeat.selectedItemPosition]); put("notes", notes.text.toString())
+                    })
+                    ReminderScheduler.sync(this, db.rows("maintenance"))
+                } else Toast.makeText(this, getString(R.string.invalid_due_date), Toast.LENGTH_LONG).show()
+                render()
+            }.setNegativeButton(getString(R.string.cancel), null).show()
+    }
+
+    private fun editRoom(row: Map<String, String>) {
+        val name = field(getString(R.string.room_name)).apply { setText(row["name"].orEmpty()) }
+        val notes = field(getString(R.string.notes)).apply { setText(row["notes"].orEmpty()) }
+        val box = LinearLayout(this).apply { orientation = 1; setPadding(dp(18), 0, dp(18), 0); addView(name); addView(notes) }
+        showDialog(getString(R.string.edit_room), box) {
+            if (name.text.isNotBlank()) db.update("rooms", row["id"]!!.toLong(), ContentValues().apply {
+                put("name", name.text.toString().trim()); put("notes", notes.text.toString())
+            })
+        }
+    }
+
+    private fun editItem(row: Map<String, String>) {
+        val name = field(getString(R.string.item_name)).apply { setText(row["name"].orEmpty()) }
+        val category = field(getString(R.string.category)).apply { setText(row["category"].orEmpty()) }
+        val quantity = field(getString(R.string.quantity)).apply { setText(row["quantity"] ?: "1"); inputType = 2 }
+        val conditionValues = listOf("Good", "Fair", "Needs repair")
+        val condition = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(getString(R.string.condition_good), getString(R.string.condition_fair), getString(R.string.condition_repair)))
+            setSelection(conditionValues.indexOf(row["condition"]).coerceAtLeast(0))
+        }
+        val rooms = db.rows("rooms")
+        val room = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(getString(R.string.unassigned)) + rooms.map { it["name"].orEmpty() })
+            setSelection((rooms.indexOfFirst { it["id"] == row["room_id"] } + 1).coerceAtLeast(0))
+        }
+        val purchaseDate = field(getString(R.string.purchase_date_hint)).apply { setText(row["purchase_date"].orEmpty()) }
+        val price = field(getString(R.string.purchase_price)).apply { setText(row["price"].orEmpty()) }
+        val serial = field(getString(R.string.serial_hint)).apply { setText(row["serial_number"].orEmpty()) }
+        val warrantyProvider = field(getString(R.string.warranty_provider)).apply { setText(row["warranty_provider"].orEmpty()) }
+        val warrantyExpiry = field(getString(R.string.warranty_expiry_hint)).apply { setText(row["warranty_expiry"].orEmpty()) }
+        val notes = field(getString(R.string.notes)).apply { setText(row["notes"].orEmpty()) }
+        val box = LinearLayout(this).apply {
+            orientation = 1; setPadding(dp(18), 0, dp(18), 0)
+            listOf<View>(name, category, quantity, condition, room, purchaseDate, price, serial, warrantyProvider, warrantyExpiry, notes).forEach { addView(it) }
+        }
+        showDialog(getString(R.string.edit_inventory_item), box) {
+            val purchase = purchaseDate.text.toString().trim()
+            val expiry = warrantyExpiry.text.toString().trim()
+            if (name.text.isNotBlank() && (purchase.isBlank() || validDate(purchase)) && (expiry.isBlank() || validDate(expiry))) {
+                val selectedRoom = rooms.getOrNull(room.selectedItemPosition - 1)
+                db.update("items", row["id"]!!.toLong(), ContentValues().apply {
+                    put("name", name.text.toString().trim())
+                    put("category", category.text.toString().trim())
+                    put("quantity", quantity.text.toString().toIntOrNull()?.coerceIn(1, 100000) ?: 1)
+                    put("condition", conditionValues[condition.selectedItemPosition])
+                    if (selectedRoom != null) put("room_id", selectedRoom["id"]!!.toLong()) else putNull("room_id")
+                    put("purchase_date", purchase)
+                    put("price", price.text.toString().trim())
+                    put("serial_number", serial.text.toString().trim())
+                    put("warranty_provider", warrantyProvider.text.toString().trim())
+                    put("warranty_expiry", expiry)
+                    put("notes", notes.text.toString().trim())
+                })
+            } else if (purchase.isNotBlank() && !validDate(purchase)) {
+                Toast.makeText(this, getString(R.string.invalid_purchase_date), Toast.LENGTH_LONG).show()
+            } else if (expiry.isNotBlank() && !validDate(expiry)) {
+                Toast.makeText(this, getString(R.string.invalid_warranty_date), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun editTask(row: Map<String, String>) {
+        val title = field(getString(R.string.task_title)).apply { setText(row["title"].orEmpty()) }
+        val dueDate = field(getString(R.string.due_date_hint)).apply { setText(row["due_date"].orEmpty()) }
+        val repeatValues = listOf("Once", "Daily", "Weekly")
+        val repeat = Spinner(this).apply {
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(getString(R.string.repeat_once), getString(R.string.repeat_daily), getString(R.string.repeat_weekly)))
+            setSelection(repeatValues.indexOf(row["repeat"]).coerceAtLeast(0))
+        }
+        val notes = field(getString(R.string.notes)).apply { setText(row["notes"].orEmpty()) }
+        val box = LinearLayout(this).apply {
+            orientation = 1; setPadding(dp(18), 0, dp(18), 0)
+            addView(title); addView(dueDate); addView(repeat); addView(notes)
+        }
+        AlertDialog.Builder(this).setTitle(getString(R.string.edit_maintenance_task)).setView(box)
+            .setPositiveButton(getString(R.string.save)) { _, _ ->
+                if (title.text.isNotBlank() && validDate(dueDate.text.toString())) {
+                    db.update("maintenance", row["id"]!!.toLong(), ContentValues().apply {
+                        put("title", title.text.toString().trim())
+                        put("due_date", dueDate.text.toString().trim())
+                        put("repeat", repeatValues[repeat.selectedItemPosition])
+                        put("notes", notes.text.toString())
                     })
                     ReminderScheduler.sync(this, db.rows("maintenance"))
                 } else Toast.makeText(this, getString(R.string.invalid_due_date), Toast.LENGTH_LONG).show()
