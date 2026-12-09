@@ -1,15 +1,22 @@
 <resources>
-    <string name="app_name">HearthList</string>
-    <string name="tagline">Know Your Home. Manage It Better.</string>
-    <string name="home">Home</string>
-    <string name="rooms">Rooms</string>
-    <string name="inventory">Inventory</string>
-    <string name="maintenance">Maintenance</string>
-    <string name="empty">Nothing here yet. Tap Add to get started.</string>
-    <string name="save">Save</string>
-    <string name="cancel">Cancel</string>
-    <string name="reminder_channel">Maintenance reminders</string>
-    <string name="reminder_due">Scheduled for %1$s</string>
-    <string name="notification_permission_title">Allow maintenance reminders</string>
-    <string name="notification_permission_message">HearthList can notify you when household maintenance is due. You can change this anytime in Android settings.</string>
+    <string name="app_name">HearthList</string><string name="tagline">Know Your Home. Manage It Better.</string>
+    <string name="home">Home</string><string name="rooms">Rooms</string><string name="inventory">Inventory</string><string name="maintenance">Maintenance</string>
+    <string name="empty">Nothing here yet. Tap Add to get started.</string><string name="save">Save</string><string name="cancel">Cancel</string>
+    <string name="reminder_channel">Maintenance reminders</string><string name="reminder_due">Scheduled for %1$s</string>
+    <string name="notification_permission_title">Allow maintenance reminders</string><string name="notification_permission_message">HearthList can notify you when household maintenance is due. You can change this anytime in Android settings.</string>
+    <string name="home_overview">Your home at a glance</string><string name="upcoming_maintenance">Upcoming maintenance</string>
+    <string name="add_item">＋ Add item</string><string name="add_room">＋ Add room</string><string name="add_task">＋ Add task</string>
+    <string name="maintenance_planner">Maintenance planner</string><string name="done">Done</string><string name="undo">Undo</string><string name="unassigned">Unassigned</string>
+    <string name="item_summary">Qty %1$s · %2$s · %3$s</string><string name="serial_number_value">Serial: %1$s</string><string name="warranty_value">Warranty: %1$s · %2$s</string>
+    <string name="room_name">Room name</string><string name="notes">Notes</string><string name="new_room">New room</string>
+    <string name="item_name">Item name</string><string name="category">Category</string><string name="quantity">Quantity</string>
+    <string name="condition_good">Good</string><string name="condition_fair">Fair</string><string name="condition_repair">Needs repair</string>
+    <string name="purchase_date_hint">Purchase date YYYY-MM-DD</string><string name="purchase_price">Purchase price</string><string name="serial_hint">Serial number / model</string>
+    <string name="warranty_provider">Warranty provider</string><string name="warranty_expiry_hint">Warranty expiry YYYY-MM-DD</string><string name="new_inventory_item">New inventory item</string>
+    <string name="invalid_warranty_date">Use warranty date YYYY-MM-DD</string><string name="task_title">Task title</string><string name="due_date_hint">Due date YYYY-MM-DD</string>
+    <string name="repeat_once">Once</string><string name="repeat_daily">Daily</string><string name="repeat_weekly">Weekly</string>
+    <string name="new_maintenance_task">New maintenance task</string><string name="invalid_due_date">Use due date YYYY-MM-DD</string>
+    <string name="backup_data">Backup &amp; data</string><string name="export_backup">Export backup</string><string name="import_backup">Import backup</string>
+    <string name="backup_filename">hearthlist-backup.json</string><string name="backup_restored">Backup restored</string><string name="backup_error">Backup error: %1$s</string>
+    <string name="dashboard_counts">Rooms: %1$d   Items: %2$d   Tasks: %3$d</string>
 </resources>

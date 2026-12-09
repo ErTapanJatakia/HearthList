@@ -1,15 +1,22 @@
 <resources>
-    <string name="app_name">HearthList</string>
-    <string name="tagline">Знай свой дом. Управляй им лучше.</string>
-    <string name="home">Главная</string>
-    <string name="rooms">Комнаты</string>
-    <string name="inventory">Вещи</string>
-    <string name="maintenance">Обслуживание</string>
-    <string name="empty">Пока пусто. Нажмите «Добавить», чтобы начать.</string>
-    <string name="save">Сохранить</string>
-    <string name="cancel">Отмена</string>
-    <string name="reminder_channel">Напоминания об обслуживании</string>
-    <string name="reminder_due">Запланировано на %1$s</string>
-    <string name="notification_permission_title">Разрешить напоминания об обслуживании</string>
-    <string name="notification_permission_message">HearthList может напоминать о запланированном обслуживании дома. Настройку можно изменить в параметрах Android.</string>
+    <string name="app_name">HearthList</string><string name="tagline">Знай свой дом. Управляй им лучше.</string>
+    <string name="home">Главная</string><string name="rooms">Комнаты</string><string name="inventory">Вещи</string><string name="maintenance">Обслуживание</string>
+    <string name="empty">Пока пусто. Нажмите «Добавить», чтобы начать.</string><string name="save">Сохранить</string><string name="cancel">Отмена</string>
+    <string name="reminder_channel">Напоминания об обслуживании</string><string name="reminder_due">Запланировано на %1$s</string>
+    <string name="notification_permission_title">Разрешить напоминания об обслуживании</string><string name="notification_permission_message">HearthList может напоминать о запланированном обслуживании дома. Настройку можно изменить в параметрах Android.</string>
+    <string name="home_overview">Обзор вашего дома</string><string name="upcoming_maintenance">Предстоящее обслуживание</string>
+    <string name="add_item">＋ Добавить вещь</string><string name="add_room">＋ Добавить комнату</string><string name="add_task">＋ Добавить задачу</string>
+    <string name="maintenance_planner">Планировщик обслуживания</string><string name="done">Готово</string><string name="undo">Отменить</string><string name="unassigned">Без комнаты</string>
+    <string name="item_summary">Кол-во: %1$s · %2$s · %3$s</string><string name="serial_number_value">Серийный номер: %1$s</string><string name="warranty_value">Гарантия: %1$s · %2$s</string>
+    <string name="room_name">Название комнаты</string><string name="notes">Заметки</string><string name="new_room">Новая комната</string>
+    <string name="item_name">Название вещи</string><string name="category">Категория</string><string name="quantity">Количество</string>
+    <string name="condition_good">Хорошее</string><string name="condition_fair">Удовлетворительное</string><string name="condition_repair">Требует ремонта</string>
+    <string name="purchase_date_hint">Дата покупки ГГГГ-ММ-ДД</string><string name="purchase_price">Цена покупки</string><string name="serial_hint">Серийный номер / модель</string>
+    <string name="warranty_provider">Гарантийная организация</string><string name="warranty_expiry_hint">Окончание гарантии ГГГГ-ММ-ДД</string><string name="new_inventory_item">Новая вещь</string>
+    <string name="invalid_warranty_date">Укажите дату гарантии в формате ГГГГ-ММ-ДД</string><string name="task_title">Название задачи</string><string name="due_date_hint">Срок выполнения ГГГГ-ММ-ДД</string>
+    <string name="repeat_once">Один раз</string><string name="repeat_daily">Ежедневно</string><string name="repeat_weekly">Еженедельно</string>
+    <string name="new_maintenance_task">Новая задача обслуживания</string><string name="invalid_due_date">Укажите срок в формате ГГГГ-ММ-ДД</string>
+    <string name="backup_data">Резервная копия и данные</string><string name="export_backup">Экспортировать копию</string><string name="import_backup">Импортировать копию</string>
+    <string name="backup_filename">hearthlist-backup.json</string><string name="backup_restored">Резервная копия восстановлена</string><string name="backup_error">Ошибка резервного копирования: %1$s</string>
+    <string name="dashboard_counts">Комнаты: %1$d   Вещи: %2$d   Задачи: %3$d</string>
 </resources>

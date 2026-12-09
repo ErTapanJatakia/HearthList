@@ -71,31 +71,31 @@ class MainActivity : Activity() {
 
         when (page) {
             "home" -> {
-                body.addView(label("Your home at a glance", 21f, true))
-                body.addView(label("Rooms: ${db.rows("rooms").size}   Items: ${db.rows("items").size}   Tasks: ${db.rows("maintenance").size}", 16f, true))
-                body.addView(label("Upcoming maintenance", 18f, true))
+                body.addView(label(getString(R.string.home_overview), 21f, true))
+                body.addView(label(getString(R.string.dashboard_counts, db.rows("rooms").size, db.rows("items").size, db.rows("maintenance").size), 16f, true))
+                body.addView(label(getString(R.string.upcoming_maintenance), 18f, true))
                 db.rows("maintenance").filter { it["done"] != "1" }.take(5).forEach {
                     body.addView(label("• ${it["title"]} — ${it["due_date"]}"))
                 }
-                body.addView(button("＋ Add item") { page = "items"; render() })
+                body.addView(button(getString(R.string.add_item)) { page = "items"; render() })
             }
             "rooms" -> {
-                body.addView(label("Rooms", 21f, true))
-                body.addView(button("＋ Add room") { addRoom() })
+                body.addView(label(getString(R.string.rooms), 21f, true))
+                body.addView(button(getString(R.string.add_room)) { addRoom() })
                 showRows("rooms")
             }
             "items" -> {
-                body.addView(label("Household inventory", 21f, true))
-                body.addView(button("＋ Add item") { addItem() })
+                body.addView(label(getString(R.string.inventory), 21f, true))
+                body.addView(button(getString(R.string.add_item)) { addItem() })
                 showRows("items")
             }
             else -> {
-                body.addView(label("Maintenance planner", 21f, true))
-                body.addView(button("＋ Add task") { addTask() })
+                body.addView(label(getString(R.string.maintenance_planner), 21f, true))
+                body.addView(button(getString(R.string.add_task)) { addTask() })
                 db.rows("maintenance").forEach { row ->
                     val line = LinearLayout(this).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
-                    line.addView(label((if (row["done"] == "1") "✓ " else "□ ") + row["title"] + "\n" + row["due_date"] + " · " + row["repeat"]), LinearLayout.LayoutParams(0, -2, 1f))
-                    line.addView(button(if (row["done"] == "1") "Undo" else "Done") {
+                    line.addView(label((if (row["done"] == "1") "✓ " else "□ ") + row["title"] + "\n" + row["due_date"] + " · " + getString(when (row["repeat"]) { "Daily" -> R.string.repeat_daily; "Weekly" -> R.string.repeat_weekly; else -> R.string.repeat_once })), LinearLayout.LayoutParams(0, -2, 1f))
+                    line.addView(button(getString(if (row["done"] == "1") R.string.undo else R.string.done)) {
                         val id = row["id"]!!.toLong()
                         val completed = row["done"] != "1"
                         db.markDone(id, completed)
@@ -122,13 +122,13 @@ class MainActivity : Activity() {
         rows.forEach { row ->
             val line = LinearLayout(this).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
             val details = if (table == "rooms") row["notes"].orEmpty() else {
-                val roomName = db.rows("rooms").firstOrNull { it["id"] == row["room_id"] }?.get("name") ?: "Unassigned"
+                val roomName = db.rows("rooms").firstOrNull { it["id"] == row["room_id"] }?.get("name") ?: getString(R.string.unassigned)
                 buildString {
-                    append("Qty ${row["quantity"]} · ${row["condition"]} · ${row["category"]}")
+                    append(getString(R.string.item_summary, row["quantity"], getString(when (row["condition"]) { "Fair" -> R.string.condition_fair; "Needs repair" -> R.string.condition_repair; else -> R.string.condition_good }), row["category"]))
                     append(" · ${roomName}")
-                    if (!row["serial_number"].isNullOrBlank()) append("\nSerial: ${row["serial_number"]}")
+                    if (!row["serial_number"].isNullOrBlank()) append("\n" + getString(R.string.serial_number_value, row["serial_number"]))
                     if (!row["warranty_provider"].isNullOrBlank() || !row["warranty_expiry"].isNullOrBlank()) {
-                        append("\nWarranty: ${row["warranty_provider"]} · ${row["warranty_expiry"]}")
+                        append("\n" + getString(R.string.warranty_value, row["warranty_provider"], row["warranty_expiry"]))
                     }
                 }
             }
@@ -149,10 +149,10 @@ class MainActivity : Activity() {
     }
 
     private fun addRoom() {
-        val name = field("Room name")
-        val notes = field("Notes")
+        val name = field(getString(R.string.room_name))
+        val notes = field(getString(R.string.notes))
         val box = LinearLayout(this).apply { orientation = 1; setPadding(dp(18), 0, dp(18), 0); addView(name); addView(notes) }
-        showDialog("New room", box) {
+        showDialog(getString(R.string.new_room), box) {
             if (name.text.isNotBlank()) db.add("rooms", ContentValues().apply {
                 put("name", name.text.toString().trim()); put("notes", notes.text.toString())
             })
@@ -160,28 +160,28 @@ class MainActivity : Activity() {
     }
 
     private fun addItem() {
-        val name = field("Item name")
-        val category = field("Category")
-        val quantity = field("Quantity").apply { setText("1"); inputType = 2 }
+        val name = field(getString(R.string.item_name))
+        val category = field(getString(R.string.category))
+        val quantity = field(getString(R.string.quantity)).apply { setText("1"); inputType = 2 }
         val condition = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Good", "Fair", "Needs repair"))
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(getString(R.string.condition_good), getString(R.string.condition_fair), getString(R.string.condition_repair)))
         }
         val rooms = db.rows("rooms")
         val roomOptions = listOf("Unassigned") + rooms.map { it["name"].orEmpty() }
         val room = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, roomOptions)
         }
-        val purchaseDate = field("Purchase date YYYY-MM-DD")
-        val price = field("Purchase price")
-        val serial = field("Serial number / model")
-        val warrantyProvider = field("Warranty provider")
-        val warrantyExpiry = field("Warranty expiry YYYY-MM-DD")
-        val notes = field("Notes")
+        val purchaseDate = field(getString(R.string.purchase_date_hint))
+        val price = field(getString(R.string.purchase_price))
+        val serial = field(getString(R.string.serial_hint))
+        val warrantyProvider = field(getString(R.string.warranty_provider))
+        val warrantyExpiry = field(getString(R.string.warranty_expiry_hint))
+        val notes = field(getString(R.string.notes))
         val box = LinearLayout(this).apply {
             orientation = 1; setPadding(dp(18), 0, dp(18), 0)
             listOf<View>(name, category, quantity, condition, room, purchaseDate, price, serial, warrantyProvider, warrantyExpiry, notes).forEach { addView(it) }
         }
-        showDialog("New inventory item", box) {
+        showDialog(getString(R.string.new_inventory_item), box) {
             val expiry = warrantyExpiry.text.toString().trim()
             if (name.text.isNotBlank() && (expiry.isBlank() || validDate(expiry))) {
                 val selectedRoom = rooms.getOrNull(room.selectedItemPosition - 1)
@@ -189,7 +189,7 @@ class MainActivity : Activity() {
                     put("name", name.text.toString().trim())
                     put("category", category.text.toString().trim())
                     put("quantity", quantity.text.toString().toIntOrNull()?.coerceIn(1, 100000) ?: 1)
-                    put("condition", condition.selectedItem.toString())
+                    put("condition", listOf("Good", "Fair", "Needs repair")[condition.selectedItemPosition])
                     if (selectedRoom != null) put("room_id", selectedRoom["id"]!!.toLong())
                     put("purchase_date", purchaseDate.text.toString().trim())
                     put("price", price.text.toString().trim())
@@ -199,31 +199,31 @@ class MainActivity : Activity() {
                     put("notes", notes.text.toString().trim())
                 })
             } else if (expiry.isNotBlank()) {
-                Toast.makeText(this, "Use warranty date YYYY-MM-DD", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.invalid_warranty_date), Toast.LENGTH_LONG).show()
             }
         }
     }
 
     private fun addTask() {
-        val title = field("Task title")
-        val dueDate = field("Due date YYYY-MM-DD")
+        val title = field(getString(R.string.task_title))
+        val dueDate = field(getString(R.string.due_date_hint))
         val repeat = Spinner(this).apply {
-            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf("Once", "Daily", "Weekly"))
+            adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(getString(R.string.repeat_once), getString(R.string.repeat_daily), getString(R.string.repeat_weekly)))
         }
         val notes = field("Notes")
         val box = LinearLayout(this).apply {
             orientation = 1; setPadding(dp(18), 0, dp(18), 0)
             addView(title); addView(dueDate); addView(repeat); addView(notes)
         }
-        AlertDialog.Builder(this).setTitle("New maintenance task").setView(box)
+        AlertDialog.Builder(this).setTitle(getString(R.string.new_maintenance_task)).setView(box)
             .setPositiveButton(getString(R.string.save)) { _, _ ->
                 if (title.text.isNotBlank() && validDate(dueDate.text.toString())) {
                     db.add("maintenance", ContentValues().apply {
                         put("title", title.text.toString().trim()); put("due_date", dueDate.text.toString())
-                        put("repeat", repeat.selectedItem.toString()); put("notes", notes.text.toString())
+                        put("repeat", listOf("Once", "Daily", "Weekly")[repeat.selectedItemPosition]); put("notes", notes.text.toString())
                     })
                     ReminderScheduler.sync(this, db.rows("maintenance"))
-                } else Toast.makeText(this, "Use due date YYYY-MM-DD", Toast.LENGTH_LONG).show()
+                } else Toast.makeText(this, getString(R.string.invalid_due_date), Toast.LENGTH_LONG).show()
                 render()
             }.setNegativeButton(getString(R.string.cancel), null).show()
     }
@@ -231,10 +231,10 @@ class MainActivity : Activity() {
     private fun validDate(value: String): Boolean = DateInput.isValid(value)
 
     private fun backupMenu() {
-        AlertDialog.Builder(this).setTitle("Backup & data")
-            .setItems(arrayOf("Export backup", "Import backup")) { _, index ->
+        AlertDialog.Builder(this).setTitle(getString(R.string.backup_data))
+            .setItems(arrayOf(getString(R.string.export_backup), getString(R.string.import_backup))) { _, index ->
                 val intent = if (index == 0) Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
-                    .putExtra(Intent.EXTRA_TITLE, "hearthlist-backup.json")
+                    .putExtra(Intent.EXTRA_TITLE, getString(R.string.backup_filename))
                 else Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE)
                 startActivityForResult(intent, if (index == 0) 10 else 11)
             }.show()
@@ -256,10 +256,10 @@ class MainActivity : Activity() {
                 (previousTaskIds - restoredTaskIds).forEach { ReminderScheduler.cancel(this, it) }
                 ReminderScheduler.sync(this, restoredTasks)
                 render()
-                Toast.makeText(this, "Backup restored", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.backup_restored), Toast.LENGTH_LONG).show()
             }
         } catch (error: Exception) {
-            Toast.makeText(this, "Backup error: " + error.message, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.backup_error, error.message), Toast.LENGTH_LONG).show()
         }
     }
 }

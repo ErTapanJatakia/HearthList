@@ -12,8 +12,8 @@ HearthList is an offline-first Android household inventory and home-management c
 - Local Android notifications for scheduled maintenance, using inexact idle-safe alarms.
 - Reminder rescheduling after device restart and app replacement.
 - Local SQLite persistence and user-controlled JSON backup/restore.
-- English (India) and Russian resource localisation.
-- Android phone and tablet support through responsive, scrollable native layouts.
+- English (India) and Russian resource localisation across navigation, forms, dialogs, inventory labels, maintenance actions, and backup flows.
+- Scrollable native layouts intended to accommodate different screen sizes; phone/tablet acceptance testing is deferred and has not been claimed as completed.
 
 ## Privacy and operating model
 
