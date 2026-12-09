@@ -9,8 +9,6 @@ import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.*
-import java.text.SimpleDateFormat
-import java.util.Locale
 
 class MainActivity : Activity() {
     private lateinit var db: HouseholdDb
@@ -230,10 +228,7 @@ class MainActivity : Activity() {
             }.setNegativeButton(getString(R.string.cancel), null).show()
     }
 
-    private fun validDate(value: String): Boolean = try {
-        val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
-        format.parse(value) != null
-    } catch (_: Exception) { false }
+    private fun validDate(value: String): Boolean = DateInput.isValid(value)
 
     private fun backupMenu() {
         AlertDialog.Builder(this).setTitle("Backup & data")

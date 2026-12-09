@@ -10,9 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Locale
 
 /**
  * Local-only maintenance reminders. Inexact idle-safe alarms avoid the special
@@ -64,8 +62,7 @@ object ReminderScheduler {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0
 
     private fun nextDue(value: String, repeat: String): Calendar? {
-        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
-        val parsed = try { parser.parse(value) } catch (_: Exception) { null } ?: return null
+        val parsed = DateInput.parse(value) ?: return null
         val due = Calendar.getInstance().apply {
             time = parsed
             set(Calendar.HOUR_OF_DAY, 9)
