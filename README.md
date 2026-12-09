@@ -15,6 +15,10 @@ HearthList is an offline-first Android household inventory and home-management c
 - English (India) and Russian resource localisation across navigation, forms, dialogs, inventory labels, maintenance actions, and backup flows.
 - Scrollable native layouts intended to accommodate different screen sizes; phone/tablet acceptance testing is deferred and has not been claimed as completed.
 
+## RuStore publication materials
+
+English and Russian store copy, privacy disclosures, and the V1 hand-off checklist are maintained in [`docs/RUSTORE_LISTING.md`](docs/RUSTORE_LISTING.md) and [`docs/RELEASE_CHECKLIST.md`](docs/RELEASE_CHECKLIST.md). Store screenshots and approved branding assets remain separate publication inputs.
+
 ## Privacy and operating model
 
 - Household records remain in the app's local SQLite database unless the user explicitly exports a backup.
