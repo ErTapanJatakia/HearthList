@@ -94,7 +94,7 @@ class HouseholdDb(context: Context) : SQLiteOpenHelper(context, "hearthlist.db",
             val item = items.getJSONObject(i)
             require(item.optString("name").isNotBlank())
             require(item.optInt("quantity", 1) in 1..100000)
-            require(!item.has("room_id") || item.isNull("room_id") || item.optLong("room_id", -1L) in roomIds)
+            require(!item.has("room_id") || item.isNull("room_id") || item.optString("room_id").isBlank() || item.optLong("room_id", -1L) in roomIds)
             val purchaseDate = item.optString("purchase_date")
             val warrantyExpiry = item.optString("warranty_expiry")
             require(purchaseDate.isBlank() || DateInput.isValid(purchaseDate))
