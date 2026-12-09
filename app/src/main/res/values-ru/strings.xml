@@ -23,4 +23,8 @@
     <string name="edit_room">Изменить комнату</string>
     <string name="edit_inventory_item">Изменить вещь</string>
     <string name="edit_maintenance_task">Изменить задачу обслуживания</string>
+    <string name="no_upcoming_maintenance">Нет предстоящих задач по обслуживанию.</string>
+    <string name="empty_maintenance">Задач пока нет. Добавьте задачу, чтобы планировать уход за домом.</string>
+    <string name="name_required">Введите название.</string>
+    <string name="duplicate_room">Комната с таким названием уже существует.</string>
 </resources>

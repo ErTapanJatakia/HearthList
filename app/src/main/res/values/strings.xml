@@ -23,4 +23,8 @@
     <string name="edit_room">Edit room</string>
     <string name="edit_inventory_item">Edit inventory item</string>
     <string name="edit_maintenance_task">Edit maintenance task</string>
+    <string name="no_upcoming_maintenance">No upcoming maintenance tasks.</string>
+    <string name="empty_maintenance">No maintenance tasks yet. Add one to plan household care.</string>
+    <string name="name_required">Please enter a name.</string>
+    <string name="duplicate_room">A room with this name already exists.</string>
 </resources>

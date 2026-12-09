@@ -74,7 +74,9 @@ class MainActivity : Activity() {
                 body.addView(label(getString(R.string.home_overview), 21f, true))
                 body.addView(label(getString(R.string.dashboard_counts, db.rows("rooms").size, db.rows("items").size, db.rows("maintenance").size), 16f, true))
                 body.addView(label(getString(R.string.upcoming_maintenance), 18f, true))
-                db.rows("maintenance").filter { it["done"] != "1" }.take(5).forEach {
+                val upcoming = db.rows("maintenance").filter { it["done"] != "1" }.take(5)
+                if (upcoming.isEmpty()) body.addView(label(getString(R.string.no_upcoming_maintenance)))
+                upcoming.forEach {
                     body.addView(label("• ${it["title"]} — ${it["due_date"]}"))
                 }
                 body.addView(button(getString(R.string.add_item)) { page = "items"; render() })
@@ -92,7 +94,9 @@ class MainActivity : Activity() {
             else -> {
                 body.addView(label(getString(R.string.maintenance_planner), 21f, true))
                 body.addView(button(getString(R.string.add_task)) { addTask() })
-                db.rows("maintenance").forEach { row ->
+                val tasks = db.rows("maintenance")
+                if (tasks.isEmpty()) body.addView(label(getString(R.string.empty_maintenance)))
+                tasks.forEach { row ->
                     val line = LinearLayout(this).apply { orientation = 0; gravity = Gravity.CENTER_VERTICAL }
                     line.addView(label((if (row["done"] == "1") "✓ " else "□ ") + row["title"] + "\n" + row["due_date"] + " · " + getString(when (row["repeat"]) { "Daily" -> R.string.repeat_daily; "Weekly" -> R.string.repeat_weekly; else -> R.string.repeat_once })), LinearLayout.LayoutParams(0, -2, 1f))
                     line.addView(button("✎") { editTask(row) })
@@ -155,9 +159,15 @@ class MainActivity : Activity() {
         val notes = field(getString(R.string.notes))
         val box = LinearLayout(this).apply { orientation = 1; setPadding(dp(18), 0, dp(18), 0); addView(name); addView(notes) }
         showDialog(getString(R.string.new_room), box) {
-            if (name.text.isNotBlank()) db.add("rooms", ContentValues().apply {
-                put("name", name.text.toString().trim()); put("notes", notes.text.toString())
-            })
+            val roomName = name.text.toString().trim()
+            when {
+                roomName.isBlank() -> Toast.makeText(this, getString(R.string.name_required), Toast.LENGTH_LONG).show()
+                db.rows("rooms").any { it["name"].equals(roomName, ignoreCase = true) } ->
+                    Toast.makeText(this, getString(R.string.duplicate_room), Toast.LENGTH_LONG).show()
+                else -> db.add("rooms", ContentValues().apply {
+                    put("name", roomName); put("notes", notes.text.toString().trim())
+                })
+            }
         }
     }
 
@@ -222,7 +232,7 @@ class MainActivity : Activity() {
         }
         AlertDialog.Builder(this).setTitle(getString(R.string.new_maintenance_task)).setView(box)
             .setPositiveButton(getString(R.string.save)) { _, _ ->
-                if (title.text.isNotBlank() && validDate(dueDate.text.toString())) {
+                if (title.text.isNotBlank() && validDate(dueDate.text.toString().trim())) {
                     db.add("maintenance", ContentValues().apply {
                         put("title", title.text.toString().trim()); put("due_date", dueDate.text.toString())
                         put("repeat", listOf("Once", "Daily", "Weekly")[repeat.selectedItemPosition]); put("notes", notes.text.toString())
@@ -238,9 +248,15 @@ class MainActivity : Activity() {
         val notes = field(getString(R.string.notes)).apply { setText(row["notes"].orEmpty()) }
         val box = LinearLayout(this).apply { orientation = 1; setPadding(dp(18), 0, dp(18), 0); addView(name); addView(notes) }
         showDialog(getString(R.string.edit_room), box) {
-            if (name.text.isNotBlank()) db.update("rooms", row["id"]!!.toLong(), ContentValues().apply {
-                put("name", name.text.toString().trim()); put("notes", notes.text.toString())
-            })
+            val roomName = name.text.toString().trim()
+            when {
+                roomName.isBlank() -> Toast.makeText(this, getString(R.string.name_required), Toast.LENGTH_LONG).show()
+                db.rows("rooms").any { it["id"] != row["id"] && it["name"].equals(roomName, ignoreCase = true) } ->
+                    Toast.makeText(this, getString(R.string.duplicate_room), Toast.LENGTH_LONG).show()
+                else -> db.update("rooms", row["id"]!!.toLong(), ContentValues().apply {
+                    put("name", roomName); put("notes", notes.text.toString().trim())
+                })
+            }
         }
     }
 
@@ -309,7 +325,7 @@ class MainActivity : Activity() {
         }
         AlertDialog.Builder(this).setTitle(getString(R.string.edit_maintenance_task)).setView(box)
             .setPositiveButton(getString(R.string.save)) { _, _ ->
-                if (title.text.isNotBlank() && validDate(dueDate.text.toString())) {
+                if (title.text.isNotBlank() && validDate(dueDate.text.toString().trim())) {
                     db.update("maintenance", row["id"]!!.toLong(), ContentValues().apply {
                         put("title", title.text.toString().trim())
                         put("due_date", dueDate.text.toString().trim())
