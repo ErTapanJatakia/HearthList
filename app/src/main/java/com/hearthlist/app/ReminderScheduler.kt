@@ -27,6 +27,9 @@ object ReminderScheduler {
 
     fun schedule(context: Context, row: Map<String, String>) {
         val id = row["id"]?.toLongOrNull() ?: return
+        // Remove any previous alarm before validating the current task state.
+        // This prevents stale alarms surviving a resync of an overdue or invalid task.
+        cancel(context, id)
         if (row["done"] == "1") {
             cancel(context, id)
             return
