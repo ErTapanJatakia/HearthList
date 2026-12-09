@@ -167,7 +167,7 @@ class MainActivity : Activity() {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(getString(R.string.condition_good), getString(R.string.condition_fair), getString(R.string.condition_repair)))
         }
         val rooms = db.rows("rooms")
-        val roomOptions = listOf("Unassigned") + rooms.map { it["name"].orEmpty() }
+        val roomOptions = listOf(getString(R.string.unassigned)) + rooms.map { it["name"].orEmpty() }
         val room = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, roomOptions)
         }
@@ -182,8 +182,9 @@ class MainActivity : Activity() {
             listOf<View>(name, category, quantity, condition, room, purchaseDate, price, serial, warrantyProvider, warrantyExpiry, notes).forEach { addView(it) }
         }
         showDialog(getString(R.string.new_inventory_item), box) {
+            val purchase = purchaseDate.text.toString().trim()
             val expiry = warrantyExpiry.text.toString().trim()
-            if (name.text.isNotBlank() && (expiry.isBlank() || validDate(expiry))) {
+            if (name.text.isNotBlank() && (purchase.isBlank() || validDate(purchase)) && (expiry.isBlank() || validDate(expiry))) {
                 val selectedRoom = rooms.getOrNull(room.selectedItemPosition - 1)
                 db.add("items", ContentValues().apply {
                     put("name", name.text.toString().trim())
@@ -198,7 +199,9 @@ class MainActivity : Activity() {
                     put("warranty_expiry", expiry)
                     put("notes", notes.text.toString().trim())
                 })
-            } else if (expiry.isNotBlank()) {
+            } else if (purchase.isNotBlank() && !validDate(purchase)) {
+                Toast.makeText(this, getString(R.string.invalid_purchase_date), Toast.LENGTH_LONG).show()
+            } else if (expiry.isNotBlank() && !validDate(expiry)) {
                 Toast.makeText(this, getString(R.string.invalid_warranty_date), Toast.LENGTH_LONG).show()
             }
         }
@@ -210,7 +213,7 @@ class MainActivity : Activity() {
         val repeat = Spinner(this).apply {
             adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, listOf(getString(R.string.repeat_once), getString(R.string.repeat_daily), getString(R.string.repeat_weekly)))
         }
-        val notes = field("Notes")
+        val notes = field(getString(R.string.notes))
         val box = LinearLayout(this).apply {
             orientation = 1; setPadding(dp(18), 0, dp(18), 0)
             addView(title); addView(dueDate); addView(repeat); addView(notes)

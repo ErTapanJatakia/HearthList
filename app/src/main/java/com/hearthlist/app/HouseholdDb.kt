@@ -81,13 +81,20 @@ class HouseholdDb(context: Context) : SQLiteOpenHelper(context, "hearthlist.db",
         val items = root.getJSONArray("items")
         val tasks = root.getJSONArray("maintenance")
         require(rooms.length() <= 5000 && items.length() <= 20000 && tasks.length() <= 10000)
-        val roomIds = (0 until rooms.length()).map { rooms.getJSONObject(it).getLong("id") }.toSet()
-        for (i in 0 until rooms.length()) require(rooms.getJSONObject(i).optString("name").isNotBlank())
+        val roomIdList = (0 until rooms.length()).map { rooms.getJSONObject(it).getLong("id") }
+        require(roomIdList.all { it > 0L } && roomIdList.distinct().size == roomIdList.size)
+        val roomIds = roomIdList.toSet()
+        val roomNames = (0 until rooms.length()).map { rooms.getJSONObject(it).optString("name").trim() }
+        require(roomNames.all { it.isNotBlank() } && roomNames.distinct().size == roomNames.size)
+        val itemIdList = (0 until items.length()).map { items.getJSONObject(it).getLong("id") }
+        val taskIdList = (0 until tasks.length()).map { tasks.getJSONObject(it).getLong("id") }
+        require(itemIdList.all { it > 0L } && itemIdList.distinct().size == itemIdList.size)
+        require(taskIdList.all { it > 0L } && taskIdList.distinct().size == taskIdList.size)
         for (i in 0 until items.length()) {
             val item = items.getJSONObject(i)
             require(item.optString("name").isNotBlank())
             require(item.optInt("quantity", 1) in 1..100000)
-            require(item.optLong("room_id") == 0L || item.optLong("room_id") in roomIds)
+            require(!item.has("room_id") || item.isNull("room_id") || item.optLong("room_id", -1L) in roomIds)
             val purchaseDate = item.optString("purchase_date")
             val warrantyExpiry = item.optString("warranty_expiry")
             require(purchaseDate.isBlank() || DateInput.isValid(purchaseDate))
